@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Mini kaçış oyununu çözen gruplara verilen İPUCU HAKKI kodu
+model HintCode {
+  id        String    @id @default(cuid())
+  code      String    @unique // örn: GB-7K3F-9XQD
+  groupName String // kodu kazanan grup
+  source    String    @default("minigame") // minigame | admin
+  note      String? // admin notu (hangi oyunda geçerli vs.)
+  used      Boolean   @default(false)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// Fal sonucu kazanılan Koruyucu Tılsım (oyunda +3 dk ek süre)
+model Talisman {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  groupName String
+  omen      String // fal başlığı / kehanet özeti
+  bonusMin  Int       @default(3)
+  used      Boolean   @default(false)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// Mini oyun kayıt altına alınan denemeler
+model GameSession {
+  id          String   @id @default(cuid())
+  groupName   String
+  durationSec Int
+  stageReached Int     @default(1)
+  solved      Boolean  @default(false)
+  solvedAt    DateTime?
+  createdAt   DateTime @default(now())
+}
+
+// Fal kayıtları
+model FortuneLog {
+  id        String   @id @default(cuid())
+  groupName String
+  omen      String
+  createdAt DateTime @default(now())
+}
+
+// Site ayarları — admin panelinden düzenlenir (tek anahtar altında JSON)
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+// YÜZLEŞME bölümünden gelen randevu talepleri
+model Appointment {
+  id          String   @id @default(cuid())
+  groupName   String // randevuyu bırakan kişi / grup adı
+  phone       String // göründüğü haliyle telefon
+  partySize   Int      @default(4)
+  preferredAt String // "2026-10-31 20:00" gibi tercih edilen gece
+  note        String? // doğum günü, ilk kez vs.
+  status      String   @default("yeni") // yeni | donuldu
+  createdAt   DateTime @default(now())
+}
+
+// Google İşletme sayfasındaki yorumlar — admin panelinden eklenir, sitede görünür
+model GoogleReview {
+  id        String   @id @default(cuid())
+  author    String // yorum yapanın Google'daki adı
+  rating    Int      @default(5) // 1-5 yıldız
+  text      String // yorum metni
+  dateLabel String   @default("") // Google'da göründüğü haliyle: "2 hafta önce" gibi
+  visible   Boolean  @default(true) // sitede görünsün mü
+  sortOrder Int      @default(0) // büyük olan üstte (öne çıkarılacaklar)
+  createdAt DateTime @default(now())
+}
+
+// Fısıltı Duvarı — ziyaretçilerin anonim bıraktığı fısıltılar (admin moderasyonlu)
+model Whisper {
+  id        String   @id @default(cuid())
+  text      String // fısıltı metni — isim yok, kayıt yok
+  visible   Boolean  @default(true) // duvarda asılı mı (admin sökebilir)
+  createdAt DateTime @default(now())
+}

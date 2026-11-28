@@ -1,0 +1,642 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-spectral);
+  --font-mono: var(--font-geist-mono);
+  /* canlı site renkleri — blood/bone/ember yardımcı sınıfları */
+  --color-blood: var(--blood);
+  --color-blood-bright: var(--blood-bright);
+  --color-bone: var(--bone);
+  --color-ember: var(--ember);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover-foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  /* ALKARISI karanlık korku teması — gerçek site paleti */
+  --blood-bright: #e01e2f;
+  --blood: #8f0f1c;
+  --blood-deep: #5c0a12;
+  --bone: #e8e0d4;
+  --bone-dim: #f5ece1;
+  --ember: #ff7a3c;
+  --background: #050303;
+  --foreground: #e8e0d4;
+  --card: #0d0808;
+  --card-foreground: #e8e0d4;
+  --popover: #0d0808;
+  --popover-foreground: #e8e0d4;
+  --primary: #e01e2f;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: #e01e2f;
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: #e8e0d4;
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: #050303;
+  --foreground: #e8e0d4;
+  --card: #0d0808;
+  --card-foreground: #e8e0d4;
+  --popover: #0d0808;
+  --popover-foreground: #e8e0d4;
+  --primary: #e01e2f;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgba(224, 30, 47, 0.14);
+  --input: rgba(232, 224, 212, 0.15);
+  --ring: #e01e2f;
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: #e8e0d4;
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    background-image: radial-gradient(80% 50% at 50% -10%, #8f0f1c21, #0000),
+      radial-gradient(60% 40% at 90% 110%, #8f0f1c14, #0000);
+    overflow-x: hidden;
+  }
+}
+
+/* ---------------- ALKARISI özel stiller ---------------- */
+
+/* gerçek site fontları: Cinzel başlık, Spectral gövde, Creepster aksan
+   (@utility → first-letter: vb. varyantlarla kullanılabilir) */
+@utility font-display {
+  font-family: var(--font-cinzel), Georgia, serif;
+}
+@utility font-story {
+  font-family: var(--font-spectral), Georgia, serif;
+}
+@utility font-horror {
+  font-family: var(--font-creepster), Georgia, cursive;
+  letter-spacing: 0.04em;
+}
+
+/* titreşen kan kırmızısı — canlı sitedeki tam değerler */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  3% { opacity: 0.72; }
+  5% { opacity: 1; }
+  42% { opacity: 1; }
+  44% { opacity: 0.45; }
+  46% { opacity: 0.95; }
+  47% { opacity: 0.6; }
+  49% { opacity: 1; }
+  78% { opacity: 1; }
+  80% { opacity: 0.55; }
+  82% { opacity: 1; }
+}
+.animate-flicker {
+  animation: flicker 5s linear infinite;
+}
+.flicker {
+  animation: flicker 4.2s linear infinite;
+}
+.flicker-fast {
+  animation: flicker 2.1s linear infinite;
+}
+
+/* ---------------- canlı site efekt sınıfları ---------------- */
+
+/* CRT tarama çizgileri */
+.scanlines::after {
+  content: "";
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  background: repeating-linear-gradient(
+    0deg,
+    #0000 0 2px,
+    #0000002e 3px,
+    #0000 4px
+  );
+  position: absolute;
+  inset: 0;
+}
+
+/* köşeleri karartan vignette */
+.vignette::before {
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(#0000 52%, #000000d1 100%);
+  position: absolute;
+  inset: 0;
+}
+
+/* glitch başlık — kırmızı/camgöbeği kaymalar */
+.glitch {
+  animation: 5.5s step-end infinite glitch-skew;
+  position: relative;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.glitch::before {
+  color: #e01e2f;
+  z-index: -1;
+  text-shadow: -2px 0 #e01e2f;
+  animation: 3.8s step-end infinite glitch-shift-1;
+}
+.glitch::after {
+  color: #4fd8c8;
+  z-index: -2;
+  text-shadow: 2px 0 #4fd8c8;
+  animation: 2.9s step-end infinite glitch-shift-2;
+}
+@keyframes glitch-shift-1 {
+  0%, 86%, 100% { opacity: 0; transform: translate(0); }
+  87% { opacity: 0.85; transform: translate(-6px, 2px); }
+  89% { opacity: 0.7; transform: translate(4px, -2px); }
+  91% { opacity: 0.85; transform: translate(-3px, 1px); }
+  93% { opacity: 0; transform: translate(0); }
+}
+@keyframes glitch-shift-2 {
+  0%, 90%, 100% { opacity: 0; transform: translate(0); }
+  91% { opacity: 0.8; transform: translate(5px, -2px); }
+  93% { opacity: 0.65; transform: translate(-4px, 2px); }
+  95% { opacity: 0; transform: translate(0); }
+}
+@keyframes glitch-skew {
+  0%, 88%, 100% { transform: skew(0deg); }
+  89% { transform: skew(2.5deg); }
+  91% { transform: skew(-2deg); }
+  93% { transform: skew(0deg); }
+}
+
+/* kan kırmızısı metin parıltıları */
+@utility text-glow-red {
+  text-shadow: 0 0 12px #e01e2fbf, 0 0 42px #e01e2f66, 0 0 90px #8f0f1c80;
+}
+@utility text-glow-soft {
+  text-shadow: 0 0 18px #e01e2f59;
+}
+
+/* nefes alan nokta */
+.breathe {
+  animation: 5s ease-in-out infinite breathe;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* damarlı kart zemini */
+.card-vein {
+  background: linear-gradient(145deg, #8f0f1c1f, #0d0808e6 40%), #0d0808;
+}
+.halloween .card-vein {
+  background: linear-gradient(145deg, #a80f1e38, #0d0808e6 40%), #0d0808;
+}
+
+/* cadılar bayramı kırmızı vinyeti */
+.halloween-vignette {
+  pointer-events: none;
+  z-index: 60;
+  background: radial-gradient(#0000 58%, #c80c1e24 100%);
+  animation: 4.5s ease-in-out infinite halloween-pulse;
+  position: fixed;
+  inset: 0;
+}
+@keyframes halloween-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halloween-vignette {
+    animation: none;
+  }
+}
+
+/* sallanma (hata) animasyonu */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+/* overlay içi kaydırma alanı — mobil safe area */
+.safe-overflow {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* karanlık ince scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0505;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a1114;
+  border-radius: 6px;
+  border: 2px solid #0a0505;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5c0a12;
+}
+
+/* seçim rengi */
+::selection {
+  background: rgba(224, 30, 47, 0.45);
+  color: #fff;
+}
+
+/* hayalet süzülmesi */
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-14px) rotate(1.5deg); }
+}
+.ghost-float {
+  animation: 7s ease-in-out infinite ghost-float;
+}
+
+/* hafif yukarı-aşağı süzülme */
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+.animate-floaty {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+/* ay parlaklığı nabzı */
+@keyframes moonGlow {
+  0%, 100% { box-shadow: 0 0 60px 18px rgba(226, 224, 214, 0.18), 0 0 140px 50px rgba(190, 195, 220, 0.09); }
+  50% { box-shadow: 0 0 80px 24px rgba(226, 224, 214, 0.26), 0 0 180px 66px rgba(190, 195, 220, 0.13); }
+}
+.animate-moon {
+  animation: moonGlow 7s ease-in-out infinite;
+}
+
+/* korku kelime şeridi — sonsuz kayan marquee */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 36s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* akıl göstergesi nabzı */
+@keyframes sanityPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.animate-sanity {
+  animation: sanityPulse 2.6s ease-in-out infinite;
+}
+
+/* kan damlası nefesi */
+@keyframes bloodBreath {
+  0%, 100% { box-shadow: 0 0 30px rgba(224, 30, 47, 0.25), inset 0 0 18px rgba(224, 30, 47, 0.12); }
+  50% { box-shadow: 0 0 55px rgba(224, 30, 47, 0.45), inset 0 0 26px rgba(224, 30, 47, 0.2); }
+}
+.animate-bloodbreath {
+  animation: bloodBreath 4.5s ease-in-out infinite;
+}
+
+/* ------------------------- UÇUŞAN CADI (WitchFly) ------------------------- */
+/* uçuş yolu ve başlık, gezinme noktalarından Web Animations API ile üretilir */
+/* süpürgedeki yumuşak süzülüş — dikey balans + minik burun dalgalanması */
+@keyframes witchBob {
+  0%, 100% { transform: translateY(-5px) rotate(1.2deg); }
+  50% { transform: translateY(5px) rotate(-1.5deg); }
+}
+/* ikinci salınım katmanı — farklı periyotta yandan yana süzülüş + yalpalama;
+   iki periyot üst üste binerek mekanik olmayan, canlı bir süzülüş verir */
+@keyframes witchSway {
+  0%, 100% { transform: translate(-3px, 1px) rotate(1.1deg); }
+  50% { transform: translate(3px, -1px) rotate(-1.3deg); }
+}
+/* ---- figür içi ikincil hareket: rüzgârda dalgalanan kumaş/tüy katmanları ----
+   transform-box: fill-box, dönme noktasını her grubun kendi kutusuna sabitler;
+   böylece pelerin omuzdan, saç baştan, salkım sapadan sallanır */
+.witch-flap { transform-box: fill-box; transform-origin: 100% 30%; animation: witchCapeFlap 2.2s ease-in-out infinite; }
+.witch-hair { transform-box: fill-box; transform-origin: 100% 30%; animation: witchHairFlap 1.5s ease-in-out infinite; animation-delay: -0.6s; }
+.witch-skirt { transform-box: fill-box; transform-origin: 100% 20%; animation: witchSkirtFlap 2.9s ease-in-out infinite; animation-delay: -1.2s; }
+.witch-bristles { transform-box: fill-box; transform-origin: 100% 50%; animation: witchBristleSway 1.9s ease-in-out infinite; animation-delay: -0.4s; }
+.witch-hattip { transform-box: fill-box; transform-origin: 100% 100%; animation: witchHatSway 2.6s ease-in-out infinite; }
+@keyframes witchCapeFlap {
+  0%, 100% { transform: rotate(0deg) skewY(0deg); }
+  50% { transform: rotate(-2.2deg) skewY(1.4deg); }
+}
+@keyframes witchHairFlap {
+  0%, 100% { transform: rotate(1.6deg); }
+  50% { transform: rotate(-2deg) translateY(1px); }
+}
+@keyframes witchSkirtFlap {
+  0%, 100% { transform: skewY(0deg) rotate(0.6deg); }
+  50% { transform: skewY(-2deg) rotate(-0.8deg); }
+}
+@keyframes witchBristleSway {
+  0%, 100% { transform: rotate(0.8deg) skewX(0.5deg); }
+  50% { transform: rotate(-1.8deg) skewX(-1deg); }
+}
+@keyframes witchHatSway {
+  0%, 100% { transform: rotate(1deg); }
+  50% { transform: rotate(-1.2deg); }
+}
+/* kor izi — süpürgenin ardından sönen kıvılcımlar */
+@keyframes witchSpark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-30px, 12px) scale(1.2); }
+}
+.witch-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 150, 70, 0.95), rgba(224, 30, 47, 0.5) 60%, transparent 78%);
+  filter: blur(1px);
+  opacity: 0;
+  animation: witchSpark 1.7s ease-in-out infinite;
+}
+/* hayalet slogan — süpürgenin ardından dalgalanarak cadıyla birlikte akar;
+   KAN DAMLAYAN Nosifer fontu + koyu duman zemini + kontur + kor parlaması
+   sayesinde açık zeminlerde bile okunur */
+.witch-slogan {
+  position: absolute;
+  top: 50%;
+  white-space: nowrap;
+  font-family: var(--font-nosifer), var(--font-cinzel), serif;
+  font-size: clamp(14px, 2.1vw, 32px);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: #d81f2e;
+  text-shadow:
+    -1px -1px 0 rgba(6, 3, 5, 0.95),
+    1px -1px 0 rgba(6, 3, 5, 0.95),
+    -1px 1px 0 rgba(6, 3, 5, 0.95),
+    1px 1px 0 rgba(6, 3, 5, 0.95),
+    0 2px 4px rgba(80, 4, 10, 0.9),
+    0 0 16px rgba(224, 30, 47, 0.7),
+    0 0 42px rgba(224, 30, 47, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+/* cadının arkasından süpürülen karanlık duman — yazıyı her zeminde okur kılar */
+.witch-slogan::before {
+  content: '';
+  position: absolute;
+  inset: -0.6em -1em;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(7, 3, 6, 0.8), rgba(7, 3, 6, 0.5) 55%, rgba(7, 3, 6, 0) 80%);
+  filter: blur(7px);
+  z-index: -1;
+}
+.witch-slogan span {
+  display: inline-block;
+  opacity: 0;
+  /* harf belirme (opacity/filtre) + sürekli dalgalanma (transform) ayrı animasyonlar */
+  animation:
+    witchLetterIn 0.5s ease-out forwards,
+    witchWave 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes witchLetterIn {
+  from { opacity: 0; filter: blur(6px); }
+  to { opacity: 1; filter: blur(0); }
+}
+/* sloganın dalgalanışı — harfler arası faz kaymasıyla akan sinüs dalgası */
+@keyframes witchWave {
+  0%, 100% { transform: translateY(-6px) rotate(-2deg); }
+  50% { transform: translateY(6px) rotate(2deg); }
+}
+@keyframes witchSloganLife {
+  0%, 6% { opacity: 0; filter: blur(0); }
+  14%, 76% { opacity: 1; filter: blur(0); }
+  95%, 100% { opacity: 0; filter: blur(10px); }
+}
+
+/* ==========================================================================
+   LANETLİ DAVETİYE — isim yazılır, lanetli link üretilir; linki açan
+   kişinin ekranı kararır ve kişisel korkutma oynar
+   ========================================================================== */
+@keyframes inviteVeil {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* mum koru — nefes alan kızıl ışık lekesi */
+@keyframes inviteEmber {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
+  18% { opacity: 0.85; transform: translate(-50%, -52%) scale(1.07); }
+  42% { opacity: 0.42; transform: translate(-50%, -49%) scale(0.94); }
+  63% { opacity: 0.75; transform: translate(-50%, -53%) scale(1.04); }
+  81% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.97); }
+}
+/* ekrana vuran şimşek çakması — davetiyenin ortasında iki kez patlar */
+@keyframes inviteFlash {
+  0%, 100% { opacity: 0; }
+  6% { opacity: 0.85; }
+  11% { opacity: 0.05; }
+  17% { opacity: 0.6; }
+  26% { opacity: 0; }
+}
+@keyframes inviteLetterIn {
+  0% { opacity: 0; filter: blur(8px); transform: scale(1.6); }
+  60% { opacity: 1; filter: blur(0); transform: scale(1); }
+  72% { transform: scale(1.05); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+/* alt panel — lanet kabul edildi; kapıyı aç */
+@keyframes inviteRise {
+  from { opacity: 0; transform: translate(-50%, 26px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+/* kan damlayan davet başlığı — Nosifer, cadı sloganıyla aynı dam için */
+.invite-title {
+  font-family: var(--font-nosifer), var(--font-cinzel), serif;
+  color: #d81f2e;
+  text-shadow:
+    -1px -1px 0 rgba(6, 3, 5, 0.95),
+    1px -1px 0 rgba(6, 3, 5, 0.95),
+    -1px 1px 0 rgba(6, 3, 5, 0.95),
+    1px 1px 0 rgba(6, 3, 5, 0.95),
+    0 2px 4px rgba(80, 4, 10, 0.9),
+    0 0 16px rgba(224, 30, 47, 0.7),
+    0 0 46px rgba(224, 30, 47, 0.42);
+}
+.invite-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: inviteLetterIn 0.62s ease-out forwards;
+}
+
+/* ==========================================================================
+   SAAT 03:33 OLAYI — gece o dakikada sitede olanlar: ışık kırpılması,
+   gölge geçişi, o saate özel tek seferlik fısıltı
+   ========================================================================== */
+/* tam ekran kırpılma — lamba sönüp yanıyor */
+@keyframes whFlicker {
+  0%, 100% { opacity: 0; }
+  4% { opacity: 0.92; }
+  8% { opacity: 0.1; }
+  13% { opacity: 0.78; }
+  19% { opacity: 0.05; }
+  26% { opacity: 0.62; }
+  34% { opacity: 0; }
+  58% { opacity: 0.4; }
+  66%, 86% { opacity: 0; }
+  90% { opacity: 0.5; }
+  95% { opacity: 0; }
+}
+/* gölge geçişi — uzun, tüllü silüet soldan sağa süzülür */
+@keyframes whShadowPass {
+  from { transform: translateX(-24vw); }
+  to { transform: translateX(112vw); }
+}
+@keyframes whWhisperIn {
+  0% { opacity: 0; filter: blur(7px); transform: translateY(-10px); }
+  12%, 82% { opacity: 1; filter: blur(0); transform: translateY(0); }
+  100% { opacity: 0; filter: blur(9px); transform: translateY(6px); }
+}
+@keyframes whShadowSway {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+  50% { transform: translateY(8px) rotate(1.8deg); }
+}
+
+/* ==========================================================================
+   OUIJA SEANSI — karanlık tahta, planşet harf harf gezinir
+   ========================================================================== */
+.ouija-board {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 122, 60, 0.07), transparent 55%),
+    radial-gradient(ellipse at 50% 115%, rgba(224, 30, 47, 0.09), transparent 60%),
+    repeating-linear-gradient(94deg, #120b08 0px, #1a100b 3px, #120b08 7px),
+    #0d0805;
+}
+.ouija-cell {
+  color: rgba(232, 224, 212, 0.42);
+  transition: color 0.25s, text-shadow 0.25s, background-color 0.25s, border-color 0.25s;
+}
+.ouija-cell.active {
+  color: #ff9d5c;
+  background: rgba(224, 30, 47, 0.14);
+  border-color: rgba(255, 122, 60, 0.75) !important;
+  text-shadow: 0 0 12px rgba(255, 122, 60, 0.85), 0 0 30px rgba(224, 30, 47, 0.5);
+}
+/* planşet — konuma yumuşakça süzülür; harfe varınca hafif oturur */
+.ouija-planchette {
+  transition:
+    left 0.95s cubic-bezier(0.32, 0.9, 0.28, 1),
+    top 0.95s cubic-bezier(0.32, 0.9, 0.28, 1),
+    transform 0.45s ease;
+}
+@keyframes ouijaIdle {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -5px; }
+}
+.ouija-idle { animation: ouijaIdle 3.4s ease-in-out infinite; }
+@keyframes ouijaBoardBreathe {
+  0%, 100% { box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85), 0 0 60px rgba(224, 30, 47, 0.08); }
+  50% { box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.92), 0 0 90px rgba(224, 30, 47, 0.16); }
+}
+.ouija-live { animation: ouijaBoardBreathe 3.8s ease-in-out infinite; }
+
+/* ==========================================================================
+   FISILTI DUVARI — anonim fısıltıların asıldığı yırtık kâğıt duvar
+   ========================================================================== */
+@keyframes whisperPin {
+  from { opacity: 0; transform: translateY(-14px) rotate(var(--tilt, 0deg)) scale(1.04); }
+  to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+}
+.whisper-note {
+  transform: rotate(var(--tilt, 0deg));
+  animation: whisperPin 0.55s ease-out both;
+}
+.whisper-note.mine {
+  border-color: rgba(224, 30, 47, 0.55) !important;
+  box-shadow: 0 0 26px rgba(224, 30, 47, 0.22), 0 10px 24px rgba(0, 0, 0, 0.55);
+}
