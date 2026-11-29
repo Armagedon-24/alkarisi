@@ -9,7 +9,27 @@ interface D1DatabaseBinding {
   prepare(query: string): D1PreparedStatement
 }
 
-type WhereInput = Record<string, unknown>
+type FilterValue =
+  | string
+  | number
+  | boolean
+  | Date
+  | null
+  | undefined
+  | {
+      equals?: string | number | boolean | Date | null
+      in?: Array<string | number>
+      contains?: string
+      startsWith?: string
+      endsWith?: string
+      gt?: number | string | Date
+      gte?: number | string | Date
+      lt?: number | string | Date
+      lte?: number | string | Date
+      not?: string | number | boolean | Date | null
+    }
+
+type WhereInput = Record<string, FilterValue>
 type OrderByInput = Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>
 
 export interface HintCodeRow extends Record<string, unknown> {
@@ -112,6 +132,12 @@ function getDb(): D1DatabaseBinding {
   return binding
 }
 
+function normalizeFilterPrimitive(val: unknown): unknown {
+  if (val instanceof Date) return val.toISOString()
+  if (typeof val === 'boolean') return val ? 1 : 0
+  return val
+}
+
 function buildWhere(where?: WhereInput): { clause: string; params: unknown[] } {
   if (!where || Object.keys(where).length === 0) {
     return { clause: '', params: [] }
@@ -123,30 +149,60 @@ function buildWhere(where?: WhereInput): { clause: string; params: unknown[] } {
     if (val === undefined) continue
     if (val === null) {
       parts.push(`"${key}" IS NULL`)
-    } else if (typeof val === 'boolean') {
+    } else if (typeof val === 'boolean' || typeof val === 'string' || typeof val === 'number' || val instanceof Date) {
       parts.push(`"${key}" = ?`)
-      params.push(val ? 1 : 0)
-    } else if (val instanceof Date) {
-      parts.push(`"${key}" = ?`)
-      params.push(val.toISOString())
+      params.push(normalizeFilterPrimitive(val))
     } else if (typeof val === 'object' && !Array.isArray(val)) {
       const opObj = val as Record<string, unknown>
       if ('equals' in opObj) {
-        parts.push(`"${key}" = ?`)
-        params.push(typeof opObj.equals === 'boolean' ? (opObj.equals ? 1 : 0) : opObj.equals)
+        if (opObj.equals === null) {
+          parts.push(`"${key}" IS NULL`)
+        } else {
+          parts.push(`"${key}" = ?`)
+          params.push(normalizeFilterPrimitive(opObj.equals))
+        }
+      }
+      if ('not' in opObj) {
+        if (opObj.not === null) {
+          parts.push(`"${key}" IS NOT NULL`)
+        } else {
+          parts.push(`"${key}" != ?`)
+          params.push(normalizeFilterPrimitive(opObj.not))
+        }
       }
       if ('in' in opObj && Array.isArray(opObj.in) && opObj.in.length > 0) {
         const placeholders = opObj.in.map(() => '?').join(', ')
         parts.push(`"${key}" IN (${placeholders})`)
-        params.push(...opObj.in)
+        params.push(...opObj.in.map(normalizeFilterPrimitive))
       }
       if ('contains' in opObj && typeof opObj.contains === 'string') {
         parts.push(`"${key}" LIKE ?`)
         params.push(`%${opObj.contains}%`)
       }
-    } else {
-      parts.push(`"${key}" = ?`)
-      params.push(val)
+      if ('startsWith' in opObj && typeof opObj.startsWith === 'string') {
+        parts.push(`"${key}" LIKE ?`)
+        params.push(`${opObj.startsWith}%`)
+      }
+      if ('endsWith' in opObj && typeof opObj.endsWith === 'string') {
+        parts.push(`"${key}" LIKE ?`)
+        params.push(`%${opObj.endsWith}`)
+      }
+      if ('gt' in opObj && opObj.gt !== undefined) {
+        parts.push(`"${key}" > ?`)
+        params.push(normalizeFilterPrimitive(opObj.gt))
+      }
+      if ('gte' in opObj && opObj.gte !== undefined) {
+        parts.push(`"${key}" >= ?`)
+        params.push(normalizeFilterPrimitive(opObj.gte))
+      }
+      if ('lt' in opObj && opObj.lt !== undefined) {
+        parts.push(`"${key}" < ?`)
+        params.push(normalizeFilterPrimitive(opObj.lt))
+      }
+      if ('lte' in opObj && opObj.lte !== undefined) {
+        parts.push(`"${key}" <= ?`)
+        params.push(normalizeFilterPrimitive(opObj.lte))
+      }
     }
   }
 
@@ -203,7 +259,10 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       return mapRow(row)
     },
 
-    async findFirst(args?: { where?: WhereInput; orderBy?: OrderByInput }): Promise<T | null> {
+    async findFirst(args?: {
+      where?: WhereInput
+      orderBy?: OrderByInput
+    }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -271,10 +330,13 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .bind(...values)
         .run()
 
-      return (mapRow({ ...data }) ?? ({ ...data } as T))
+      return mapRow({ ...data }) ?? ({ ...data } as T)
     },
 
-    async update(args: { where: WhereInput; data: Record<string, unknown> }): Promise<T> {
+    async update(args: {
+      where: WhereInput
+      data: Record<string, unknown>
+    }): Promise<T> {
       const d1 = getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
@@ -296,7 +358,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .bind(...whereParams)
         .first<Record<string, unknown>>()
 
-      return (mapRow(updated) ?? ({ ...args.where, ...updateData } as T))
+      return mapRow(updated) ?? ({ ...args.where, ...updateData } as T)
     },
 
     async upsert(args: {
