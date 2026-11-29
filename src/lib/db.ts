@@ -123,18 +123,42 @@ function nowIso(): string {
 }
 
 function getDb(): D1DatabaseBinding {
-  const g = globalThis as unknown as {
-    DB?: D1DatabaseBinding
-    __env?: { DB?: D1DatabaseBinding }
-    env?: { DB?: D1DatabaseBinding }
-  }
-  const procEnv = (process.env as unknown as { DB?: D1DatabaseBinding } | undefined)?.DB
-  const binding = g.DB ?? g.__env?.DB ?? g.env?.DB ?? procEnv
+  const g = globalThis as unknown as Record<string, unknown>
+  const procEnv = (process.env ?? {}) as Record<string, unknown>
 
-  if (!binding || typeof binding.prepare !== 'function') {
-    throw new Error('Cloudflare D1 "DB" binding bulunamadı. Settings -> Bindings kısmından DB ekleyin.')
+  const candidates: unknown[] = [
+    g.DB,
+    g['Veritabanı'],
+    (g.__env as Record<string, unknown> | undefined)?.DB,
+    (g.__env as Record<string, unknown> | undefined)?.['Veritabanı'],
+    (g.__cloudflareEnv as Record<string, unknown> | undefined)?.DB,
+    (g.__cloudflareEnv as Record<string, unknown> | undefined)?.['Veritabanı'],
+    (g.env as Record<string, unknown> | undefined)?.DB,
+    (g.env as Record<string, unknown> | undefined)?.['Veritabanı'],
+    ((g.__next_require__ as Record<string, unknown> | undefined)?.env as Record<string, unknown> | undefined)?.DB,
+    procEnv.DB,
+    procEnv['Veritabanı'],
+  ]
+
+  for (const c of candidates) {
+    if (c && typeof (c as D1DatabaseBinding).prepare === 'function') {
+      return c as D1DatabaseBinding
+    }
   }
-  return binding
+
+  for (const val of Object.values(g)) {
+    if (val && typeof val === 'object') {
+      const obj = val as Record<string, unknown>
+      if (obj.DB && typeof (obj.DB as D1DatabaseBinding).prepare === 'function') {
+        return obj.DB as D1DatabaseBinding
+      }
+      if (obj['Veritabanı'] && typeof (obj['Veritabanı'] as D1DatabaseBinding).prepare === 'function') {
+        return obj['Veritabanı'] as D1DatabaseBinding
+      }
+    }
+  }
+
+  throw new Error('Cloudflare D1 "DB" binding bulunamadı. Settings -> Bindings kısmından DB ekleyin.')
 }
 
 function normalizePrimitive(val: unknown): unknown {
