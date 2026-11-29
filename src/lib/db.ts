@@ -1,5 +1,3 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare'
-
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement
   first<T = Record<string, unknown>>(colName?: string): Promise<T | null>
@@ -26,8 +24,14 @@ function nowIso(): string {
 }
 
 function getDb(): D1DatabaseBinding {
-  const ctx = getCloudflareContext() as { env?: Record<string, unknown> }
-  const binding = ctx?.env?.DB as D1DatabaseBinding | undefined
+  const g = globalThis as unknown as {
+    DB?: D1DatabaseBinding
+    __env?: { DB?: D1DatabaseBinding }
+    env?: { DB?: D1DatabaseBinding }
+  }
+  const procEnv = (process.env as unknown as { DB?: D1DatabaseBinding } | undefined)?.DB
+  const binding = g.DB ?? g.__env?.DB ?? g.env?.DB ?? procEnv
+
   if (!binding || typeof binding.prepare !== 'function') {
     throw new Error('Cloudflare D1 "DB" binding bulunamadı. Settings -> Bindings kısmından DB ekleyin.')
   }
