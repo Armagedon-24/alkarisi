@@ -122,13 +122,36 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
-function getDb(): D1DatabaseBinding {
+function isD1Binding(val: unknown): val is D1DatabaseBinding {
+  return Boolean(val && typeof (val as D1DatabaseBinding).prepare === 'function')
+}
+
+async function getDb(): Promise<D1DatabaseBinding> {
+  try {
+    const pkgName = '@opennextjs/cloudflare'
+    const mod = (await import(/* webpackIgnore: true */ pkgName)) as {
+      getCloudflareContext?: (opts?: { async?: boolean }) =>
+        | Promise<{ env?: Record<string, unknown> }>
+        | { env?: Record<string, unknown> }
+    }
+    if (typeof mod.getCloudflareContext === 'function') {
+      const ctx = await mod.getCloudflareContext({ async: true })
+      const cfDb = ctx?.env?.DB ?? ctx?.env?.['Veritabanı'] ?? ctx?.env?.['veritabanı']
+      if (isD1Binding(cfDb)) {
+        return cfDb
+      }
+    }
+  } catch {
+    // OpenNext bağlamı yoksa fallback kaynaklara bak
+  }
+
   const g = globalThis as unknown as Record<string, unknown>
   const procEnv = (process.env ?? {}) as Record<string, unknown>
 
   const candidates: unknown[] = [
     g.DB,
     g['Veritabanı'],
+    g['veritabanı'],
     (g.__env as Record<string, unknown> | undefined)?.DB,
     (g.__env as Record<string, unknown> | undefined)?.['Veritabanı'],
     (g.__cloudflareEnv as Record<string, unknown> | undefined)?.DB,
@@ -141,19 +164,18 @@ function getDb(): D1DatabaseBinding {
   ]
 
   for (const c of candidates) {
-    if (c && typeof (c as D1DatabaseBinding).prepare === 'function') {
-      return c as D1DatabaseBinding
+    if (isD1Binding(c)) {
+      return c
     }
   }
 
   for (const val of Object.values(g)) {
     if (val && typeof val === 'object') {
       const obj = val as Record<string, unknown>
-      if (obj.DB && typeof (obj.DB as D1DatabaseBinding).prepare === 'function') {
-        return obj.DB as D1DatabaseBinding
-      }
-      if (obj['Veritabanı'] && typeof (obj['Veritabanı'] as D1DatabaseBinding).prepare === 'function') {
-        return obj['Veritabanı'] as D1DatabaseBinding
+      if (isD1Binding(obj.DB)) return obj.DB
+      if (obj['Veritabanı'] && isD1Binding(obj['Veritabanı'])) return obj['Veritabanı'] as D1DatabaseBinding
+      if (obj.env && typeof obj.env === 'object' && isD1Binding((obj.env as Record<string, unknown>).DB)) {
+        return (obj.env as Record<string, unknown>).DB as D1DatabaseBinding
       }
     }
   }
@@ -417,7 +439,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T | null> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args.where)
       const row = await d1
         .prepare(`SELECT * FROM "${tableName}"${clause} LIMIT 1`)
@@ -446,7 +468,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T | null> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
       const row = await d1
@@ -467,7 +489,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T[]> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
       let sql = `SELECT * FROM "${tableName}"${clause}${order}`
@@ -516,7 +538,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const data: Record<string, unknown> = { ...args.data }
       if (pkColumn === 'id' && !data.id) {
         data.id = createId()
@@ -564,7 +586,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
         updateData.updatedAt = nowIso()
@@ -593,7 +615,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       where?: WhereInput
       data: Record<string, unknown>
     }): Promise<{ count: number }> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
         updateData.updatedAt = nowIso()
@@ -648,7 +670,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       select?: Record<string, boolean>
       include?: Record<string, boolean>
     }): Promise<T | null> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args.where)
       const existing = await this.findUnique({ where: args.where })
       await d1
@@ -660,7 +682,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
     },
 
     async deleteMany(args?: { where?: WhereInput }): Promise<{ count: number }> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args?.where)
       await d1
         .prepare(`DELETE FROM "${tableName}"${clause}`)
@@ -670,7 +692,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
     },
 
     async count(args?: { where?: WhereInput }): Promise<number> {
-      const d1 = getDb()
+      const d1 = await getDb()
       const { clause, params } = buildWhere(args?.where)
       const row = await d1
         .prepare(`SELECT COUNT(*) as cnt FROM "${tableName}"${clause}`)
