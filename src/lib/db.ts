@@ -12,6 +12,80 @@ interface D1DatabaseBinding {
 type WhereInput = Record<string, unknown>
 type OrderByInput = Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>
 
+export interface HintCodeRow extends Record<string, unknown> {
+  id: string
+  code: string
+  groupName: string
+  source: string
+  note: string | null
+  used: boolean
+  usedAt: string | Date | null
+  createdAt: string | Date
+}
+
+export interface TalismanRow extends Record<string, unknown> {
+  id: string
+  code: string
+  groupName: string
+  omen: string
+  bonusMin: number
+  used: boolean
+  usedAt: string | Date | null
+  createdAt: string | Date
+}
+
+export interface GameSessionRow extends Record<string, unknown> {
+  id: string
+  groupName: string
+  durationSec: number
+  stageReached: number
+  solved: boolean
+  solvedAt: string | Date | null
+  createdAt: string | Date
+}
+
+export interface FortuneLogRow extends Record<string, unknown> {
+  id: string
+  groupName: string
+  omen: string
+  createdAt: string | Date
+}
+
+export interface SiteSettingRow extends Record<string, unknown> {
+  key: string
+  value: string
+  updatedAt: string | Date
+}
+
+export interface AppointmentRow extends Record<string, unknown> {
+  id: string
+  groupName: string
+  phone: string
+  partySize: number
+  preferredAt: string
+  note: string | null
+  status: string
+  createdAt: string | Date
+}
+
+export interface GoogleReviewRow extends Record<string, unknown> {
+  id: string
+  author: string
+  rating: number
+  text: string
+  dateLabel: string
+  visible: boolean
+  sortOrder: number
+  createdAt: string | Date
+}
+
+export interface WhisperRow extends Record<string, unknown> {
+  id: string
+  text: string
+  visible: boolean
+  createdAt: string | Date
+}
+
 function createId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID().replace(/-/g, '').slice(0, 24)
@@ -102,8 +176,12 @@ function normalizeValue(val: unknown): unknown {
   return val
 }
 
-function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: string[] = []) {
-  const mapRow = (row: Record<string, unknown> | null): Record<string, unknown> | null => {
+function createModelDelegate<T extends Record<string, unknown> = Record<string, unknown>>(
+  tableName: string,
+  pkColumn = 'id',
+  boolFields: string[] = []
+) {
+  const mapRow = (row: Record<string, unknown> | null): T | null => {
     if (!row) return null
     const copy: Record<string, unknown> = { ...row }
     for (const field of boolFields) {
@@ -111,11 +189,11 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         copy[field] = Boolean(copy[field])
       }
     }
-    return copy
+    return copy as T
   }
 
   return {
-    async findUnique(args: { where: WhereInput }): Promise<Record<string, unknown> | null> {
+    async findUnique(args: { where: WhereInput }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const row = await d1
@@ -125,10 +203,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return mapRow(row)
     },
 
-    async findFirst(args?: {
-      where?: WhereInput
-      orderBy?: OrderByInput
-    }): Promise<Record<string, unknown> | null> {
+    async findFirst(args?: { where?: WhereInput; orderBy?: OrderByInput }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -144,7 +219,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       orderBy?: OrderByInput
       take?: number
       skip?: number
-    }): Promise<Array<Record<string, unknown>>> {
+    }): Promise<T[]> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -165,7 +240,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .bind(...bindParams)
         .all<Record<string, unknown>>()
 
-      const rows: Array<Record<string, unknown>> = []
+      const rows: T[] = []
       for (const r of res.results ?? []) {
         const mapped = mapRow(r)
         if (mapped) rows.push(mapped)
@@ -173,7 +248,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return rows
     },
 
-    async create(args: { data: Record<string, unknown> }): Promise<Record<string, unknown>> {
+    async create(args: { data: Record<string, unknown> }): Promise<T> {
       const d1 = getDb()
       const data: Record<string, unknown> = { ...args.data }
       if (pkColumn === 'id' && !data.id) {
@@ -196,13 +271,10 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .bind(...values)
         .run()
 
-      return (mapRow({ ...data }) ?? { ...data }) as Record<string, unknown>
+      return (mapRow({ ...data }) ?? ({ ...data } as T))
     },
 
-    async update(args: {
-      where: WhereInput
-      data: Record<string, unknown>
-    }): Promise<Record<string, unknown>> {
+    async update(args: { where: WhereInput; data: Record<string, unknown> }): Promise<T> {
       const d1 = getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
@@ -224,14 +296,14 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .bind(...whereParams)
         .first<Record<string, unknown>>()
 
-      return (mapRow(updated) ?? { ...args.where, ...updateData }) as Record<string, unknown>
+      return (mapRow(updated) ?? ({ ...args.where, ...updateData } as T))
     },
 
     async upsert(args: {
       where: WhereInput
       update: Record<string, unknown>
       create: Record<string, unknown>
-    }): Promise<Record<string, unknown>> {
+    }): Promise<T> {
       const existing = await this.findUnique({ where: args.where })
       if (existing) {
         return this.update({ where: args.where, data: args.update })
@@ -245,7 +317,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return this.create({ data: mergedCreate })
     },
 
-    async delete(args: { where: WhereInput }): Promise<Record<string, unknown> | null> {
+    async delete(args: { where: WhereInput }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const existing = await this.findUnique({ where: args.where })
@@ -279,12 +351,12 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
 }
 
 export const db = {
-  hintCode: createModelDelegate('HintCode', 'id', ['used']),
-  talisman: createModelDelegate('Talisman', 'id', ['used']),
-  gameSession: createModelDelegate('GameSession', 'id', ['solved']),
-  fortuneLog: createModelDelegate('FortuneLog', 'id', []),
-  siteSetting: createModelDelegate('SiteSetting', 'key', []),
-  appointment: createModelDelegate('Appointment', 'id', []),
-  googleReview: createModelDelegate('GoogleReview', 'id', ['visible']),
-  whisper: createModelDelegate('Whisper', 'id', ['visible']),
+  hintCode: createModelDelegate<HintCodeRow>('HintCode', 'id', ['used']),
+  talisman: createModelDelegate<TalismanRow>('Talisman', 'id', ['used']),
+  gameSession: createModelDelegate<GameSessionRow>('GameSession', 'id', ['solved']),
+  fortuneLog: createModelDelegate<FortuneLogRow>('FortuneLog', 'id', []),
+  siteSetting: createModelDelegate<SiteSettingRow>('SiteSetting', 'key', []),
+  appointment: createModelDelegate<AppointmentRow>('Appointment', 'id', []),
+  googleReview: createModelDelegate<GoogleReviewRow>('GoogleReview', 'id', ['visible']),
+  whisper: createModelDelegate<WhisperRow>('Whisper', 'id', ['visible']),
 } as const
