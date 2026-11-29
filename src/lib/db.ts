@@ -125,7 +125,10 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return mapRow(row)
     },
 
-    async findFirst(args?: { where?: WhereInput; orderBy?: OrderByInput }): Promise<Record<string, unknown> | null> {
+    async findFirst(args?: {
+      where?: WhereInput
+      orderBy?: OrderByInput
+    }): Promise<Record<string, unknown> | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -141,7 +144,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       orderBy?: OrderByInput
       take?: number
       skip?: number
-    }): Promise<Array<Record<string, unknown> | null>> {
+    }): Promise<Array<Record<string, unknown>>> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -161,7 +164,13 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .prepare(sql)
         .bind(...bindParams)
         .all<Record<string, unknown>>()
-      return (res.results ?? []).map((r) => mapRow(r))
+
+      const rows: Array<Record<string, unknown>> = []
+      for (const r of res.results ?? []) {
+        const mapped = mapRow(r)
+        if (mapped) rows.push(mapped)
+      }
+      return rows
     },
 
     async create(args: { data: Record<string, unknown> }): Promise<Record<string, unknown>> {
@@ -190,7 +199,10 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return (mapRow({ ...data }) ?? { ...data }) as Record<string, unknown>
     },
 
-    async update(args: { where: WhereInput; data: Record<string, unknown> }): Promise<Record<string, unknown>> {
+    async update(args: {
+      where: WhereInput
+      data: Record<string, unknown>
+    }): Promise<Record<string, unknown>> {
       const d1 = getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
