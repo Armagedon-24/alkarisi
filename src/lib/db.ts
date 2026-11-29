@@ -103,7 +103,7 @@ function normalizeValue(val: unknown): unknown {
 }
 
 function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: string[] = []) {
-  const mapRow = (row: Record<string, unknown> | null) => {
+  const mapRow = (row: Record<string, unknown> | null): Record<string, unknown> | null => {
     if (!row) return null
     const copy: Record<string, unknown> = { ...row }
     for (const field of boolFields) {
@@ -115,7 +115,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
   }
 
   return {
-    async findUnique(args: { where: WhereInput }) {
+    async findUnique(args: { where: WhereInput }): Promise<Record<string, unknown> | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const row = await d1
@@ -125,7 +125,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return mapRow(row)
     },
 
-    async findFirst(args?: { where?: WhereInput; orderBy?: OrderByInput }) {
+    async findFirst(args?: { where?: WhereInput; orderBy?: OrderByInput }): Promise<Record<string, unknown> | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -136,7 +136,12 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return mapRow(row)
     },
 
-    async findMany(args?: { where?: WhereInput; orderBy?: OrderByInput; take?: number; skip?: number }) {
+    async findMany(args?: {
+      where?: WhereInput
+      orderBy?: OrderByInput
+      take?: number
+      skip?: number
+    }): Promise<Array<Record<string, unknown> | null>> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const order = buildOrderBy(args?.orderBy)
@@ -159,7 +164,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return (res.results ?? []).map((r) => mapRow(r))
     },
 
-    async create(args: { data: Record<string, unknown> }) {
+    async create(args: { data: Record<string, unknown> }): Promise<Record<string, unknown>> {
       const d1 = getDb()
       const data: Record<string, unknown> = { ...args.data }
       if (pkColumn === 'id' && !data.id) {
@@ -182,10 +187,10 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .bind(...values)
         .run()
 
-      return mapRow({ ...data })
+      return (mapRow({ ...data }) ?? { ...data }) as Record<string, unknown>
     },
 
-    async update(args: { where: WhereInput; data: Record<string, unknown> }) {
+    async update(args: { where: WhereInput; data: Record<string, unknown> }): Promise<Record<string, unknown>> {
       const d1 = getDb()
       const updateData: Record<string, unknown> = { ...args.data }
       if (tableName === 'SiteSetting') {
@@ -206,14 +211,15 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
         .prepare(`SELECT * FROM "${tableName}"${clause} LIMIT 1`)
         .bind(...whereParams)
         .first<Record<string, unknown>>()
-      return mapRow(updated)
+
+      return (mapRow(updated) ?? { ...args.where, ...updateData }) as Record<string, unknown>
     },
 
     async upsert(args: {
       where: WhereInput
       update: Record<string, unknown>
       create: Record<string, unknown>
-    }) {
+    }): Promise<Record<string, unknown>> {
       const existing = await this.findUnique({ where: args.where })
       if (existing) {
         return this.update({ where: args.where, data: args.update })
@@ -227,7 +233,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return this.create({ data: mergedCreate })
     },
 
-    async delete(args: { where: WhereInput }) {
+    async delete(args: { where: WhereInput }): Promise<Record<string, unknown> | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const existing = await this.findUnique({ where: args.where })
@@ -238,7 +244,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return existing
     },
 
-    async deleteMany(args?: { where?: WhereInput }) {
+    async deleteMany(args?: { where?: WhereInput }): Promise<{ count: number }> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       await d1
@@ -248,7 +254,7 @@ function createModelDelegate(tableName: string, pkColumn = 'id', boolFields: str
       return { count: 1 }
     },
 
-    async count(args?: { where?: WhereInput }) {
+    async count(args?: { where?: WhereInput }): Promise<number> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
       const row = await d1
@@ -269,4 +275,4 @@ export const db = {
   appointment: createModelDelegate('Appointment', 'id', []),
   googleReview: createModelDelegate('GoogleReview', 'id', ['visible']),
   whisper: createModelDelegate('Whisper', 'id', ['visible']),
-}
+} as const
