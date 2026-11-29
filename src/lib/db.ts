@@ -9,16 +9,14 @@ interface D1DatabaseBinding {
   prepare(query: string): D1PreparedStatement
 }
 
-type FilterValue =
-  | string
-  | number
-  | boolean
-  | Date
-  | null
-  | undefined
+type PrimitiveFilter = string | number | boolean | Date | null | undefined
+
+type FieldFilter =
+  | PrimitiveFilter
   | {
-      equals?: string | number | boolean | Date | null
-      in?: Array<string | number>
+      equals?: PrimitiveFilter
+      in?: Array<string | number | boolean>
+      notIn?: Array<string | number | boolean>
       contains?: string
       startsWith?: string
       endsWith?: string
@@ -26,11 +24,18 @@ type FilterValue =
       gte?: number | string | Date
       lt?: number | string | Date
       lte?: number | string | Date
-      not?: string | number | boolean | Date | null
+      not?: PrimitiveFilter | { equals?: PrimitiveFilter; in?: Array<string | number | boolean> }
+      mode?: 'default' | 'insensitive'
     }
 
-type WhereInput = Record<string, FilterValue>
-type OrderByInput = Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>
+type WhereInput = Record<string, unknown> & {
+  AND?: WhereInput | WhereInput[]
+  OR?: WhereInput[]
+  NOT?: WhereInput | WhereInput[]
+}
+
+type OrderByItem = Record<string, 'asc' | 'desc' | { sort: 'asc' | 'desc'; nulls?: 'first' | 'last' }>
+type OrderByInput = OrderByItem | OrderByItem[]
 
 export interface HintCodeRow extends Record<string, unknown> {
   id: string
@@ -132,82 +137,192 @@ function getDb(): D1DatabaseBinding {
   return binding
 }
 
-function normalizeFilterPrimitive(val: unknown): unknown {
+function normalizePrimitive(val: unknown): unknown {
   if (val instanceof Date) return val.toISOString()
   if (typeof val === 'boolean') return val ? 1 : 0
   return val
 }
 
-function buildWhere(where?: WhereInput): { clause: string; params: unknown[] } {
-  if (!where || Object.keys(where).length === 0) {
-    return { clause: '', params: [] }
+function buildFieldCondition(
+  key: string,
+  val: FieldFilter,
+  parts: string[],
+  params: unknown[]
+): void {
+  if (val === undefined) return
+
+  if (val === null) {
+    parts.push(`"${key}" IS NULL`)
+    return
   }
-  const parts: string[] = []
+
+  if (
+    typeof val === 'boolean' ||
+    typeof val === 'string' ||
+    typeof val === 'number' ||
+    val instanceof Date
+  ) {
+    parts.push(`"${key}" = ?`)
+    params.push(normalizePrimitive(val))
+    return
+  }
+
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    const opObj = val as Record<string, unknown>
+
+    if ('equals' in opObj) {
+      if (opObj.equals === null) {
+        parts.push(`"${key}" IS NULL`)
+      } else {
+        parts.push(`"${key}" = ?`)
+        params.push(normalizePrimitive(opObj.equals))
+      }
+    }
+
+    if ('not' in opObj) {
+      if (opObj.not === null) {
+        parts.push(`"${key}" IS NOT NULL`)
+      } else if (typeof opObj.not === 'object' && opObj.not !== null && !Array.isArray(opObj.not)) {
+        const notInner = opObj.not as Record<string, unknown>
+        if ('equals' in notInner) {
+          if (notInner.equals === null) {
+            parts.push(`"${key}" IS NOT NULL`)
+          } else {
+            parts.push(`"${key}" != ?`)
+            params.push(normalizePrimitive(notInner.equals))
+          }
+        }
+        if ('in' in notInner && Array.isArray(notInner.in) && notInner.in.length > 0) {
+          const placeholders = notInner.in.map(() => '?').join(', ')
+          parts.push(`"${key}" NOT IN (${placeholders})`)
+          params.push(...notInner.in.map(normalizePrimitive))
+        }
+      } else {
+        parts.push(`"${key}" != ?`)
+        params.push(normalizePrimitive(opObj.not))
+      }
+    }
+
+    if ('in' in opObj && Array.isArray(opObj.in)) {
+      if (opObj.in.length === 0) {
+        parts.push('1 = 0')
+      } else {
+        const placeholders = opObj.in.map(() => '?').join(', ')
+        parts.push(`"${key}" IN (${placeholders})`)
+        params.push(...opObj.in.map(normalizePrimitive))
+      }
+    }
+
+    if ('notIn' in opObj && Array.isArray(opObj.notIn) && opObj.notIn.length > 0) {
+      const placeholders = opObj.notIn.map(() => '?').join(', ')
+      parts.push(`"${key}" NOT IN (${placeholders})`)
+      params.push(...opObj.notIn.map(normalizePrimitive))
+    }
+
+    if ('contains' in opObj && typeof opObj.contains === 'string') {
+      parts.push(`"${key}" LIKE ?`)
+      params.push(`%${opObj.contains}%`)
+    }
+
+    if ('startsWith' in opObj && typeof opObj.startsWith === 'string') {
+      parts.push(`"${key}" LIKE ?`)
+      params.push(`${opObj.startsWith}%`)
+    }
+
+    if ('endsWith' in opObj && typeof opObj.endsWith === 'string') {
+      parts.push(`"${key}" LIKE ?`)
+      params.push(`%${opObj.endsWith}`)
+    }
+
+    if ('gt' in opObj && opObj.gt !== undefined) {
+      parts.push(`"${key}" > ?`)
+      params.push(normalizePrimitive(opObj.gt))
+    }
+
+    if ('gte' in opObj && opObj.gte !== undefined) {
+      parts.push(`"${key}" >= ?`)
+      params.push(normalizePrimitive(opObj.gte))
+    }
+
+    if ('lt' in opObj && opObj.lt !== undefined) {
+      parts.push(`"${key}" < ?`)
+      params.push(normalizePrimitive(opObj.lt))
+    }
+
+    if ('lte' in opObj && opObj.lte !== undefined) {
+      parts.push(`"${key}" <= ?`)
+      params.push(normalizePrimitive(opObj.lte))
+    }
+  }
+}
+
+function buildWhereParts(where?: WhereInput): { conditions: string[]; params: unknown[] } {
+  const conditions: string[] = []
   const params: unknown[] = []
+  if (!where || Object.keys(where).length === 0) {
+    return { conditions, params }
+  }
 
   for (const [key, val] of Object.entries(where)) {
     if (val === undefined) continue
-    if (val === null) {
-      parts.push(`"${key}" IS NULL`)
-    } else if (typeof val === 'boolean' || typeof val === 'string' || typeof val === 'number' || val instanceof Date) {
-      parts.push(`"${key}" = ?`)
-      params.push(normalizeFilterPrimitive(val))
-    } else if (typeof val === 'object' && !Array.isArray(val)) {
-      const opObj = val as Record<string, unknown>
-      if ('equals' in opObj) {
-        if (opObj.equals === null) {
-          parts.push(`"${key}" IS NULL`)
-        } else {
-          parts.push(`"${key}" = ?`)
-          params.push(normalizeFilterPrimitive(opObj.equals))
+
+    if (key === 'AND') {
+      const list = Array.isArray(val) ? val : [val as WhereInput]
+      const subConds: string[] = []
+      for (const item of list) {
+        const sub = buildWhereParts(item)
+        if (sub.conditions.length > 0) {
+          subConds.push(`(${sub.conditions.join(' AND ')})`)
+          params.push(...sub.params)
         }
       }
-      if ('not' in opObj) {
-        if (opObj.not === null) {
-          parts.push(`"${key}" IS NOT NULL`)
-        } else {
-          parts.push(`"${key}" != ?`)
-          params.push(normalizeFilterPrimitive(opObj.not))
-        }
+      if (subConds.length > 0) {
+        conditions.push(`(${subConds.join(' AND ')})`)
       }
-      if ('in' in opObj && Array.isArray(opObj.in) && opObj.in.length > 0) {
-        const placeholders = opObj.in.map(() => '?').join(', ')
-        parts.push(`"${key}" IN (${placeholders})`)
-        params.push(...opObj.in.map(normalizeFilterPrimitive))
-      }
-      if ('contains' in opObj && typeof opObj.contains === 'string') {
-        parts.push(`"${key}" LIKE ?`)
-        params.push(`%${opObj.contains}%`)
-      }
-      if ('startsWith' in opObj && typeof opObj.startsWith === 'string') {
-        parts.push(`"${key}" LIKE ?`)
-        params.push(`${opObj.startsWith}%`)
-      }
-      if ('endsWith' in opObj && typeof opObj.endsWith === 'string') {
-        parts.push(`"${key}" LIKE ?`)
-        params.push(`%${opObj.endsWith}`)
-      }
-      if ('gt' in opObj && opObj.gt !== undefined) {
-        parts.push(`"${key}" > ?`)
-        params.push(normalizeFilterPrimitive(opObj.gt))
-      }
-      if ('gte' in opObj && opObj.gte !== undefined) {
-        parts.push(`"${key}" >= ?`)
-        params.push(normalizeFilterPrimitive(opObj.gte))
-      }
-      if ('lt' in opObj && opObj.lt !== undefined) {
-        parts.push(`"${key}" < ?`)
-        params.push(normalizeFilterPrimitive(opObj.lt))
-      }
-      if ('lte' in opObj && opObj.lte !== undefined) {
-        parts.push(`"${key}" <= ?`)
-        params.push(normalizeFilterPrimitive(opObj.lte))
-      }
+      continue
     }
+
+    if (key === 'OR' && Array.isArray(val)) {
+      const subConds: string[] = []
+      for (const item of val as WhereInput[]) {
+        const sub = buildWhereParts(item)
+        if (sub.conditions.length > 0) {
+          subConds.push(`(${sub.conditions.join(' AND ')})`)
+          params.push(...sub.params)
+        }
+      }
+      if (subConds.length > 0) {
+        conditions.push(`(${subConds.join(' OR ')})`)
+      }
+      continue
+    }
+
+    if (key === 'NOT') {
+      const list = Array.isArray(val) ? val : [val as WhereInput]
+      const subConds: string[] = []
+      for (const item of list) {
+        const sub = buildWhereParts(item)
+        if (sub.conditions.length > 0) {
+          subConds.push(`NOT (${sub.conditions.join(' AND ')})`)
+          params.push(...sub.params)
+        }
+      }
+      if (subConds.length > 0) {
+        conditions.push(`(${subConds.join(' AND ')})`)
+      }
+      continue
+    }
+
+    buildFieldCondition(key, val as FieldFilter, conditions, params)
   }
 
+  return { conditions, params }
+}
+
+function buildWhere(where?: WhereInput): { clause: string; params: unknown[] } {
+  const { conditions, params } = buildWhereParts(where)
   return {
-    clause: parts.length > 0 ? ` WHERE ${parts.join(' AND ')}` : '',
+    clause: conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '',
     params,
   }
 }
@@ -216,20 +331,44 @@ function buildOrderBy(orderBy?: OrderByInput): string {
   if (!orderBy) return ''
   const items = Array.isArray(orderBy) ? orderBy : [orderBy]
   const parts: string[] = []
+
   for (const item of items) {
+    if (!item || typeof item !== 'object') continue
     for (const [col, dir] of Object.entries(item)) {
       if (dir === 'asc' || dir === 'desc') {
         parts.push(`"${col}" ${dir.toUpperCase()}`)
+      } else if (dir && typeof dir === 'object' && 'sort' in dir) {
+        const sortDir = dir.sort === 'desc' ? 'DESC' : 'ASC'
+        const nullsSql =
+          dir.nulls === 'first'
+            ? ' NULLS FIRST'
+            : dir.nulls === 'last'
+              ? ' NULLS LAST'
+              : ''
+        parts.push(`"${col}" ${sortDir}${nullsSql}`)
       }
     }
   }
+
   return parts.length > 0 ? ` ORDER BY ${parts.join(', ')}` : ''
 }
 
-function normalizeValue(val: unknown): unknown {
-  if (val instanceof Date) return val.toISOString()
-  if (typeof val === 'boolean') return val ? 1 : 0
-  return val
+function applySelect<T extends Record<string, unknown>>(
+  row: T,
+  select?: Record<string, boolean>,
+  include?: Record<string, boolean>
+): Partial<T> {
+  if (select && Object.keys(select).length > 0) {
+    const picked: Record<string, unknown> = {}
+    for (const [k, enabled] of Object.entries(select)) {
+      if (enabled && k in row) {
+        picked[k] = row[k]
+      }
+    }
+    return picked as Partial<T>
+  }
+  void include
+  return row
 }
 
 function createModelDelegate<T extends Record<string, unknown> = Record<string, unknown>>(
@@ -249,19 +388,39 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
   }
 
   return {
-    async findUnique(args: { where: WhereInput }): Promise<T | null> {
+    async findUnique(args: {
+      where: WhereInput
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
+    }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const row = await d1
         .prepare(`SELECT * FROM "${tableName}"${clause} LIMIT 1`)
         .bind(...params)
         .first<Record<string, unknown>>()
-      return mapRow(row)
+      const mapped = mapRow(row)
+      if (!mapped) return null
+      return applySelect(mapped, args.select, args.include) as T
+    },
+
+    async findUniqueOrThrow(args: {
+      where: WhereInput
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
+    }): Promise<T> {
+      const item = await this.findUnique(args)
+      if (!item) {
+        throw new Error(`${tableName} kaydı bulunamadı.`)
+      }
+      return item
     },
 
     async findFirst(args?: {
       where?: WhereInput
       orderBy?: OrderByInput
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
     }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
@@ -270,7 +429,9 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .prepare(`SELECT * FROM "${tableName}"${clause}${order} LIMIT 1`)
         .bind(...params)
         .first<Record<string, unknown>>()
-      return mapRow(row)
+      const mapped = mapRow(row)
+      if (!mapped) return null
+      return applySelect(mapped, args?.select, args?.include) as T
     },
 
     async findMany(args?: {
@@ -278,6 +439,9 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       orderBy?: OrderByInput
       take?: number
       skip?: number
+      distinct?: string | string[]
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
     }): Promise<T[]> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args?.where)
@@ -300,14 +464,34 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .all<Record<string, unknown>>()
 
       const rows: T[] = []
+      const seenDistinct = new Set<string>()
+      const distinctCols = Array.isArray(args?.distinct)
+        ? args.distinct
+        : args?.distinct
+          ? [args.distinct]
+          : []
+
       for (const r of res.results ?? []) {
         const mapped = mapRow(r)
-        if (mapped) rows.push(mapped)
+        if (!mapped) continue
+
+        if (distinctCols.length > 0) {
+          const sig = distinctCols.map((c) => String(mapped[c] ?? '')).join('::')
+          if (seenDistinct.has(sig)) continue
+          seenDistinct.add(sig)
+        }
+
+        rows.push(applySelect(mapped, args?.select, args?.include) as T)
       }
+
       return rows
     },
 
-    async create(args: { data: Record<string, unknown> }): Promise<T> {
+    async create(args: {
+      data: Record<string, unknown>
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
+    }): Promise<T> {
       const d1 = getDb()
       const data: Record<string, unknown> = { ...args.data }
       if (pkColumn === 'id' && !data.id) {
@@ -321,7 +505,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
       }
 
       const keys = Object.keys(data).filter((k) => data[k] !== undefined)
-      const values = keys.map((k) => normalizeValue(data[k]))
+      const values = keys.map((k) => normalizePrimitive(data[k]))
       const colsSql = keys.map((k) => `"${k}"`).join(', ')
       const placeholders = keys.map(() => '?').join(', ')
 
@@ -330,12 +514,31 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .bind(...values)
         .run()
 
-      return mapRow({ ...data }) ?? ({ ...data } as T)
+      const mapped = mapRow({ ...data }) ?? ({ ...data } as T)
+      return applySelect(mapped, args.select, args.include) as T
+    },
+
+    async createMany(args: {
+      data: Array<Record<string, unknown>>
+      skipDuplicates?: boolean
+    }): Promise<{ count: number }> {
+      let count = 0
+      for (const item of args.data) {
+        try {
+          await this.create({ data: item })
+          count += 1
+        } catch (err) {
+          if (!args.skipDuplicates) throw err
+        }
+      }
+      return { count }
     },
 
     async update(args: {
       where: WhereInput
       data: Record<string, unknown>
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
     }): Promise<T> {
       const d1 = getDb()
       const updateData: Record<string, unknown> = { ...args.data }
@@ -345,7 +548,7 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
 
       const keys = Object.keys(updateData).filter((k) => updateData[k] !== undefined)
       const setSql = keys.map((k) => `"${k}" = ?`).join(', ')
-      const setParams = keys.map((k) => normalizeValue(updateData[k]))
+      const setParams = keys.map((k) => normalizePrimitive(updateData[k]))
 
       const { clause, params: whereParams } = buildWhere(args.where)
       await d1
@@ -358,17 +561,50 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .bind(...whereParams)
         .first<Record<string, unknown>>()
 
-      return mapRow(updated) ?? ({ ...args.where, ...updateData } as T)
+      const mapped = mapRow(updated) ?? ({ ...args.where, ...updateData } as T)
+      return applySelect(mapped, args.select, args.include) as T
+    },
+
+    async updateMany(args: {
+      where?: WhereInput
+      data: Record<string, unknown>
+    }): Promise<{ count: number }> {
+      const d1 = getDb()
+      const updateData: Record<string, unknown> = { ...args.data }
+      if (tableName === 'SiteSetting') {
+        updateData.updatedAt = nowIso()
+      }
+
+      const keys = Object.keys(updateData).filter((k) => updateData[k] !== undefined)
+      if (keys.length === 0) return { count: 0 }
+
+      const setSql = keys.map((k) => `"${k}" = ?`).join(', ')
+      const setParams = keys.map((k) => normalizePrimitive(updateData[k]))
+      const { clause, params: whereParams } = buildWhere(args.where)
+
+      await d1
+        .prepare(`UPDATE "${tableName}" SET ${setSql}${clause}`)
+        .bind(...setParams, ...whereParams)
+        .run()
+
+      return { count: 1 }
     },
 
     async upsert(args: {
       where: WhereInput
       update: Record<string, unknown>
       create: Record<string, unknown>
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
     }): Promise<T> {
       const existing = await this.findUnique({ where: args.where })
       if (existing) {
-        return this.update({ where: args.where, data: args.update })
+        return this.update({
+          where: args.where,
+          data: args.update,
+          select: args.select,
+          include: args.include,
+        })
       }
       const mergedCreate = {
         ...args.create,
@@ -376,10 +612,18 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
           ? { [pkColumn]: args.where[pkColumn] }
           : {}),
       }
-      return this.create({ data: mergedCreate })
+      return this.create({
+        data: mergedCreate,
+        select: args.select,
+        include: args.include,
+      })
     },
 
-    async delete(args: { where: WhereInput }): Promise<T | null> {
+    async delete(args: {
+      where: WhereInput
+      select?: Record<string, boolean>
+      include?: Record<string, boolean>
+    }): Promise<T | null> {
       const d1 = getDb()
       const { clause, params } = buildWhere(args.where)
       const existing = await this.findUnique({ where: args.where })
@@ -387,7 +631,8 @@ function createModelDelegate<T extends Record<string, unknown> = Record<string, 
         .prepare(`DELETE FROM "${tableName}"${clause}`)
         .bind(...params)
         .run()
-      return existing
+      if (!existing) return null
+      return applySelect(existing, args.select, args.include) as T
     },
 
     async deleteMany(args?: { where?: WhereInput }): Promise<{ count: number }> {
