@@ -34,7 +34,11 @@ export function RewardDialog({
   const [result, setResult] = useState<{ code: string; label: string; name: string } | null>(null)
   const [copied, setCopied] = useState(false)
 
-  const googleUrl = googleReviewUrl || DEFAULT_GOOGLE_URL
+  // Ayarlardan gelen URL boşsa veya eski arama linkiyse doğrudan yorum linkini kullan
+  const googleUrl =
+    googleReviewUrl && !googleReviewUrl.includes('google.com/search')
+      ? googleReviewUrl
+      : DEFAULT_GOOGLE_URL
 
   const submit = async () => {
     const trimmed = name.trim()

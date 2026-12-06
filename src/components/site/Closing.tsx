@@ -302,7 +302,12 @@ export function WhisperersSection() {
   const ts = settings.testimonials
   const ratingNum = parseFloat(ts.googleRating.replace(',', '.')) || 0
   const hasGoogleBadge = Boolean(ts.googleUrl)
-  const reviewUrl = ts.googleReviewUrl || ts.googleUrl
+  const directReviewFallback = 'https://g.page/r/CXUF3VwY0kICEBM/review'
+  const rawReviewUrl = ts.googleReviewUrl || ts.googleUrl
+  const reviewUrl =
+    rawReviewUrl && !rawReviewUrl.includes('google.com/search')
+      ? rawReviewUrl
+      : directReviewFallback
 
   // admin panelinden eklenen Google yorumları — canlı yüklenir
   const [googleReviews, setGoogleReviews] = useState<
