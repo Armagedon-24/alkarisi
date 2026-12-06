@@ -88,6 +88,18 @@ export async function POST(req: NextRequest) {
     })
   } catch (e) {
     console.error('reward create error', e)
-    return NextResponse.json({ error: 'Ödül kodu oluşturulamadı.' }, { status: 500 })
+    const detail = e instanceof Error ? e.message : String(e)
+    // Tablo eksikse (D1'de şema uygulanmamış) kullanıcıya anlaşılır mesaj ver
+    const missingTable = /no such table|relation .* does not exist|D1_ERROR/i.test(detail)
+    return NextResponse.json(
+      {
+        error: missingTable
+          ? 'Ödül sistemi henüz hazır değil (veritabanı tablosu eksik). Lütfen yöneticiyle iletin.'
+          : 'Ödül kodu oluşturulamadı. Lütfen biraz sonra tekrar deneyin.',
+        // Tanılama için (kullanıcıya zarar vermez, destek için faydalı)
+        detail: detail.slice(0, 180),
+      },
+      { status: 500 }
+    )
   }
 }
