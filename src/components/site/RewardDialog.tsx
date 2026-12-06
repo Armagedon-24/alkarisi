@@ -50,7 +50,7 @@ export function RewardDialog({
         body: JSON.stringify({ name: trimmed, reward, reviewerName: reviewerName.trim() }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Kod oluşturulamadı.')
+      if (!res.ok) throw new Error(data.error || `Kod oluşturulamadı (HTTP ${res.status}). Lütfen sayfayı yenileyip tekrar deneyin.`)
       setResult({ code: data.code, label: data.label, name: trimmed })
       toast.success('Ödül kodunuz oluşturuldu!')
     } catch (e) {

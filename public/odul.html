@@ -165,7 +165,7 @@
           body: JSON.stringify({ name, reward, reviewerName: reviewer })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Kod oluşturulamadı.');
+        if (!res.ok) throw new Error(data.error || ('Kod oluşturulamadı (HTTP ' + res.status + '). Lütfen sayfayı yenileyip tekrar deneyin.'));
 
         const code = data.code;
         const label = data.label || rewardLabel(reward);

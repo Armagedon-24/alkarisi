@@ -6,13 +6,35 @@ import { RefreshCw, X } from 'lucide-react'
 /**
  * Stale-cache koruması: telefonda günlerce açık kalan sekme (bfcache/WebView)
  * eski JS'i çalıştırmaya devam edebiliyor; kullanıcı "hâlâ bozuk" görüyor.
- * Bu bileşen, sekme öne geldiğinde canlıdaki build kimliğini kontrol eder ve
- * farklıysa tek seferlik nazik bir "Yenile" çubuğu gösterir — form verisi kaybolmaz.
+ * Bu bileşen, sekme öne geldiğinde canlıdaki build kimliğini kontrol eder.
+ * Fark varsa önce bir kez otomatik cache-bust yenileme dener; hâlâ eskiyse
+ * nazik bir "Yenile" çubuğu gösterir.
  */
 const CURRENT = process.env.NEXT_PUBLIC_BUILD_ID || ''
 
+async function hardReload(targetId?: string) {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(regs.map((r) => r.unregister()))
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys()
+      await Promise.all(keys.map((k) => caches.delete(k)))
+    }
+  } catch {
+    // önbellek temizliği başarısız olsa da yenilemeyi dene
+  }
+
+  const url = new URL(window.location.href)
+  url.searchParams.set('_v', String(Date.now()))
+  if (targetId) url.searchParams.set('_b', targetId)
+  window.location.replace(url.toString())
+}
+
 export default function VersionCheck() {
   const [stale, setStale] = useState(false)
+  const [targetId, setTargetId] = useState<string>('')
 
   useEffect(() => {
     if (!CURRENT) return
@@ -28,15 +50,25 @@ export default function VersionCheck() {
         if (cancelled || !data.id || data.id === CURRENT) return
         // Kullanıcı bu sürümü zaten kapattıysa tekrar rahatsız etme
         if (sessionStorage.getItem('ver-dismissed') === data.id) return
+
+        // Otomatik kurtarma: bir kez cache-bust ile yenilemeyi dene.
+        const autoKey = `ver-auto-${data.id}`
+        if (!sessionStorage.getItem(autoKey)) {
+          sessionStorage.setItem(autoKey, '1')
+          await hardReload(data.id)
+          return
+        }
+
+        setTargetId(data.id)
         setStale(true)
       } catch {
         // sessiz — çevrimdışı vs.
       }
     }
 
-    check()
+    void check()
     const onVis = () => {
-      if (document.visibilityState === 'visible') check()
+      if (document.visibilityState === 'visible') void check()
     }
     document.addEventListener('visibilitychange', onVis)
     window.addEventListener('focus', onVis)
@@ -57,25 +89,7 @@ export default function VersionCheck() {
       </p>
       <button
         type="button"
-        onClick={async () => {
-          try {
-            if ('serviceWorker' in navigator) {
-              const regs = await navigator.serviceWorker.getRegistrations()
-              await Promise.all(regs.map((r) => r.unregister()))
-            }
-            if ('caches' in window) {
-              const keys = await caches.keys()
-              await Promise.all(keys.map((k) => caches.delete(k)))
-            }
-          } catch {
-            // önbellek temizliği başarısız olsa da yenilemeyi dene
-          }
-          // Mobilde soft reload eski JS'i bfcache/HTTP cache'den getirebiliyor.
-          // Cache-bust parametresiyle sert gezinme yap.
-          const url = new URL(window.location.href)
-          url.searchParams.set('_v', String(Date.now()))
-          window.location.replace(url.toString())
-        }}
+        onClick={() => { void hardReload(targetId) }}
         className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#c1121f] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#a00e19]"
       >
         <RefreshCw className="h-3.5 w-3.5" /> Yenile
@@ -85,10 +99,7 @@ export default function VersionCheck() {
         aria-label="Kapat"
         onClick={() => {
           try {
-            fetch(`/build-id.json?nocache=${Date.now()}`, { cache: 'no-store' })
-              .then((r) => (r.ok ? r.json() : null))
-              .then((d) => d?.id && sessionStorage.setItem('ver-dismissed', d.id))
-              .catch(() => {})
+            if (targetId) sessionStorage.setItem('ver-dismissed', targetId)
           } catch {}
           setStale(false)
         }}
