@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import { primeAudio } from '@/lib/sound'
 import { useSiteSettings } from '@/components/site/SiteSettingsProvider'
 import { Rich } from '@/components/site/Rich'
+import { RewardDialog } from '@/components/site/RewardDialog'
 
 type AppKind = 'fortune' | 'game' | 'admin' | null
 
@@ -296,6 +297,7 @@ function Stars({ n, className = 'h-4 w-4' }: { n: number; className?: string }) 
 
 export function WhisperersSection() {
   const [story, setStory] = useState('')
+  const [rewardOpen, setRewardOpen] = useState(false)
   const { settings } = useSiteSettings()
   const ts = settings.testimonials
   const ratingNum = parseFloat(ts.googleRating.replace(',', '.')) || 0
@@ -379,13 +381,16 @@ export function WhisperersSection() {
               </a>
             </Button>
             <Button
-              asChild
-              className="bg-[#e01e2f] font-bold tracking-wider text-white hover:bg-[#b01426]"
+              onClick={() => setRewardOpen(true)}
+              className="h-auto bg-[#e01e2f] px-5 py-3 font-bold tracking-wider text-white shadow-[0_0_24px_rgba(224,30,47,0.25)] hover:bg-[#b01426]"
             >
-              <a href={reviewUrl} target="_blank" rel="noopener noreferrer">
-                <Stars n={5} className="mr-2 h-3.5 w-3.5" />
-                BİZİ PUANLA
-              </a>
+              <Stars n={5} className="mr-2 h-4 w-4 shrink-0" />
+              <span className="flex flex-col items-start leading-tight">
+                <span className="text-sm sm:text-[15px]">BİZİ PUANLA</span>
+                <span className="mt-0.5 text-[11px] font-semibold normal-case tracking-normal text-[#ffd7a0] sm:text-xs">
+                  Yorum yap: +3 dk veya 1 ipucu kazan
+                </span>
+              </span>
             </Button>
           </div>
         </div>
@@ -471,6 +476,12 @@ export function WhisperersSection() {
           </p>
         )}
       </div>
+
+      <RewardDialog
+        open={rewardOpen}
+        onOpenChange={setRewardOpen}
+        googleReviewUrl={reviewUrl}
+      />
     </section>
   )
 }

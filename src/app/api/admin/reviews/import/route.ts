@@ -90,8 +90,11 @@ export async function POST(req: NextRequest) {
     let added = 0
     let skipped = 0
     if (reviews.length > 0) {
-      const existing = await db.googleReview.findMany({ select: { author: true, text: true } })
+      const existing = await db.googleReview.findMany({ select: { author: true, text: true, sortOrder: true } })
       const seen = new Set(existing.map((r) => reviewFingerprint(r.author, r.text)))
+      const maxSort = existing.reduce((m, r) => Math.max(m, r.sortOrder ?? 0), 0)
+      // Yeni gelen yorumları en üste taşı: Google sırasını koruyarak (ilk gelen en üste)
+      let nextOrder = maxSort + reviews.filter((r) => !seen.has(reviewFingerprint(r.author, r.text))).length
       for (const r of reviews) {
         const fp = reviewFingerprint(r.author, r.text)
         if (seen.has(fp)) {
@@ -105,7 +108,7 @@ export async function POST(req: NextRequest) {
             text: r.text,
             dateLabel: r.dateLabel,
             visible: true,
-            sortOrder: 0,
+            sortOrder: nextOrder--,
           },
         })
         seen.add(fp)

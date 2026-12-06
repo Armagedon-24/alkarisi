@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alkarısı Korku Evi — Yorum Yap, Ödül Kazan</title>
+  <style>
+    :root { --bg:#0f0f10; --card:#1b1b1e; --line:#2f2f33; --text:#f2efea; --muted:#a8a29a; --red:#b83a2f; --red2:#d44a3d; --gold:#d4a85a; --green:#3a9a6a; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;background:radial-gradient(900px 400px at 20% -10%, rgba(184,58,47,.22), transparent 60%), #0f0f10;color:var(--text);min-height:100vh;line-height:1.5}
+    .wrap{max-width:900px;margin:0 auto;padding:28px 18px 50px}
+    .hero{display:flex;gap:20px;align-items:center;margin-bottom:24px;padding:22px;background:#171719;border:1px solid var(--line);border-radius:18px;flex-wrap:wrap}
+    .hero img{width:120px;height:120px;object-fit:cover;border-radius:14px;border:1px solid #4a2a28;filter:saturate(.85) brightness(.92)}
+    .hero h1{margin:0 0 6px;font-size:30px}.hero h1 span{color:#e06a5f}
+    .hero p{margin:0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    @media (max-width:800px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+    h2{margin:0 0 8px;font-size:20px}
+    .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+    .step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start}
+    .num{width:30px;height:30px;border-radius:50%;background:rgba(184,58,47,.18);border:1px solid #7a3a35;color:#f0b0a8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+    .step p{margin:2px 0 0;color:#ddd6cd;font-size:14px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:10px;border:1px solid #444;background:#232326;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
+    .btn:hover{background:#2c2c31}
+    .btn-red{background:var(--red);border-color:var(--red);color:#fff}.btn-red:hover{background:var(--red2)}
+    .btn-green{background:#2f7d57;border-color:#2f7d57;color:#fff}
+    .btn-wa{background:#1f6a46;border-color:#1f6a46;color:#fff}
+    .btn:disabled{opacity:.65;cursor:not-allowed}
+    label{display:block;font-size:13px;font-weight:600;color:#d8d2ca;margin-bottom:6px}
+    input[type=text], select{width:100%;background:#141416;border:1px solid #3a3a40;color:var(--text);padding:12px 14px;border-radius:10px;font-size:14px;font-family:inherit;outline:none}
+    input:focus,select:focus{border-color:#b85a52}
+    .field{margin-bottom:16px}
+    .reward-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .reward{padding:14px;border-radius:12px;border:1px solid #3a3a40;background:#141416;cursor:pointer;text-align:left}
+    .reward.active{border-color:#b85a52;background:rgba(184,58,47,.12)}
+    .reward .t{font-weight:700;margin-bottom:4px}
+    .reward .d{font-size:12px;color:var(--muted)}
+    .code-box{margin-top:16px;padding:18px;border-radius:12px;background:#121214;border:1px dashed #7a5a35;text-align:center;display:none}
+    .code-box.show{display:block}
+    .code{font-size:30px;font-weight:800;letter-spacing:3px;color:#f3d28a;margin:8px 0}
+    .code-note{font-size:13px;color:var(--muted)}
+    .warn{margin-top:14px;padding:12px 14px;background:#1a1816;border-left:4px solid var(--gold);border-radius:8px;font-size:13px;color:#d8d2ca}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .small{font-size:12px;color:#8f8a84;margin-top:12px}
+    .footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:#7f7a74;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .ok{color:#7fd3a8;font-size:13px;min-height:20px;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <img src="https://alkarisikorkuevi.com.tr/images/alkarisi-legend.png" alt="Alkarısı" onerror="this.style.display='none'">
+      <div>
+        <h1><span>Yorum Yap,</span> Ödül Kazan 🎁</h1>
+        <p>Google'da Alkarısı Korku Evi'ni değerlendir, oyun gününde kullanabileceğin <b>+3 dakika</b> veya <b>1 ipucu hakkı</b> kazan.</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>📍 Nasıl Çalışır?</h2>
+        <p class="sub">3 adımda ödül kodunu al.</p>
+
+        <div class="step"><div class="num">1</div><p><b>Google'da yorumunu yaz.</b> Deneyimini birkaç cümleyle paylaşman yeterli.</p></div>
+        <div class="step"><div class="num">2</div><p><b>Bu sayfada ödülünü seç.</b> +3 dakika ekstra süre veya 1 ipucu hakkı.</p></div>
+        <div class="step"><div class="num">3</div><p><b>Kodunu WhatsApp'tan doğrulat.</b> Kodu bize gönder, oyun gününde kullan.</p></div>
+
+        <div class="actions" style="margin-top:20px;">
+          <a class="btn btn-red" id="googleLink" href="https://g.page/r/CXUF3VwY0kICEBM/review" target="_blank" rel="noopener">⭐ Google'da Yorum Yap</a>
+        </div>
+
+        <div class="warn">
+          <b>Önemli:</b> Ödül kodu oyun gününde rezervasyon adına göre tek seferlik kullanılır. Kodu ekibe göstermeniz yeterli.
+        </div>
+
+        <p class="small">İşletme: Alkarısı Korku Evi · Isparta · 0551 186 41 25</p>
+      </div>
+
+      <div class="card">
+        <h2>🎁 Ödül Kodunu Al</h2>
+        <p class="sub">Yorum yaptıktan sonra formu doldur.</p>
+
+        <div class="field">
+          <label for="name">Ad Soyad</label>
+          <input type="text" id="name" placeholder="Rezervasyon adınız" />
+        </div>
+
+        <div class="field">
+          <label>Ödül Seçimi</label>
+          <div class="reward-choice">
+            <button type="button" class="reward active" data-reward="dakika" id="rDakika">
+              <div class="t">⏱️ +3 Dakika</div>
+              <div class="d">Oyuna ekstra süre ekler</div>
+            </button>
+            <button type="button" class="reward" data-reward="ipucu" id="rIpucu">
+              <div class="t">🔑 1 İpucu Hakkı</div>
+              <div class="d">Takıldığınız anda 1 ipucu</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="note">Google'da kullandığınız ad (opsiyonel)</label>
+          <input type="text" id="note" placeholder="Yorumu hangi isimle yazdınız?" />
+        </div>
+
+        <button class="btn btn-red" id="createCode" style="width:100%;justify-content:center;">Ödül Kodumu Oluştur</button>
+        <div class="ok" id="msg"></div>
+
+        <div class="code-box" id="codeBox">
+          <div style="font-size:13px;color:#bfb8ae;">ÖDÜL KODUNUZ</div>
+          <div class="code" id="codeText">ALK-XXXX</div>
+          <div class="code-note" id="codeDesc"></div>
+          <div class="actions" style="justify-content:center;">
+            <button class="btn btn-green" id="copyCode">Kodu Kopyala</button>
+            <a class="btn btn-wa" id="waLink" href="#" target="_blank" rel="noopener">WhatsApp ile Doğrulat</a>
+          </div>
+          <p class="small" style="margin-top:12px;">Kodu ekran görüntüsü alıp saklayın. Oyun günü ekibe gösterin.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Alkarısı Korku Evi · Kutlubey Mah. 1005 Sk. No:6 Merkez/Isparta</div>
+      <div><a href="https://alkarisikorkuevi.com.tr/" style="color:#c9a2a0;text-decoration:none;">alkarisikorkuevi.com.tr</a></div>
+    </div>
+  </div>
+
+  <script>
+    // === AYARLAR (siteye göre düzenleyin) ===
+    const GOOGLE_REVIEW_URL = "https://g.page/r/CXUF3VwY0kICEBM/review";
+    const WHATSAPP_PHONE = "905511864125";
+    const BUSINESS_NAME = "Alkarısı Korku Evi";
+
+    document.getElementById('googleLink').href = GOOGLE_REVIEW_URL;
+
+    let reward = 'dakika';
+    const rDakika = document.getElementById('rDakika');
+    const rIpucu = document.getElementById('rIpucu');
+    function setReward(v){
+      reward = v;
+      rDakika.classList.toggle('active', v==='dakika');
+      rIpucu.classList.toggle('active', v==='ipucu');
+    }
+    rDakika.addEventListener('click', ()=>setReward('dakika'));
+    rIpucu.addEventListener('click', ()=>setReward('ipucu'));
+
+    function rewardLabel(v){ return v === 'dakika' ? '+3 Dakika Ek Süre' : '1 İpucu Hakkı'; }
+
+    document.getElementById('createCode').addEventListener('click', async () => {
+      const name = document.getElementById('name').value.trim();
+      const reviewer = document.getElementById('note').value.trim();
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('createCode');
+      if(!name){ msg.textContent = 'Lütfen ad soyad yazın.'; msg.style.color='#f0a8a0'; return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Kod oluşturuluyor...';
+      msg.textContent = '';
+      try {
+        const res = await fetch('/api/reward', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, reward, reviewerName: reviewer })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Kod oluşturulamadı.');
+
+        const code = data.code;
+        const label = data.label || rewardLabel(reward);
+        document.getElementById('codeText').textContent = code;
+        document.getElementById('codeDesc').textContent = name + ' için ' + label + ' ödülü oluşturuldu.';
+        document.getElementById('codeBox').classList.add('show');
+        msg.textContent = 'Kod oluşturuldu! WhatsApp\'tan doğrulatmayı unutmayın.';
+        msg.style.color = '#7fd3a8';
+
+        const waText = `Merhaba, ${BUSINESS_NAME} için Google yorumu bıraktım.\nAd Soyad: ${name}\nGoogle'daki adım: ${reviewer || '-'}\nSeçtiğim ödül: ${label}\nKodum: ${code}\n\nKodu doğrulayabilir misiniz?`;
+        document.getElementById('waLink').href = 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + encodeURIComponent(waText);
+      } catch (e) {
+        msg.textContent = (e && e.message) ? e.message : 'Bir hata oluştu. Tekrar deneyin.';
+        msg.style.color = '#f0a8a0';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ödül Kodumu Oluştur';
+      }
+    });
+
+    document.getElementById('copyCode').addEventListener('click', async () => {
+      const code = document.getElementById('codeText').textContent;
+      try { await navigator.clipboard.writeText(code); document.getElementById('msg').textContent = 'Kod kopyalandı!'; }
+      catch(e){ document.getElementById('msg').textContent = 'Kod: ' + code; }
+    });
+  </script>
+</body>
+</html>

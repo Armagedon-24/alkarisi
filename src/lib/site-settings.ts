@@ -296,7 +296,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     googleRating: '',
     googleCount: '',
     googleUrl: 'https://www.google.com/search?q=alkar%C4%B1s%C4%B1+korku+evi',
-    googleReviewUrl: '',
+    googleReviewUrl: 'https://g.page/r/CXUF3VwY0kICEBM/review',
     googlePlaceId: '',
     items: [
       {

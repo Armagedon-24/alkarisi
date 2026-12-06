@@ -1,0 +1,8 @@
+# Cloudflare (Wrangler/Pages) yerel geliştirme değişkenleri
+# Bu dosyayı .dev.vars olarak kopyalayıp değerleri doldurun.
+# Aynı anahtarları Cloudflare Dashboard > Settings > Environment Variables bölümüne de ekleyin.
+
+ADMIN_PASSWORD=
+DATABASE_URL="file:./db/custom.db"
+GOOGLE_PLACES_API_KEY=
+BLOB_READ_WRITE_TOKEN=

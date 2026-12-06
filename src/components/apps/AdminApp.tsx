@@ -640,7 +640,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                 <p className="mt-2 text-sm font-medium text-white/85">{h.groupName}</p>
                 {h.note && <p className="mt-0.5 text-[11px] text-white/35">{h.note}</p>}
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/5 pt-3">
-                  <span className="text-[10px] text-white/35">{h.source === 'minigame' ? 'mini oyun' : 'admin'} · {fmtDate(h.createdAt)}</span>
+                  <span className="text-[10px] text-white/35">{h.source === 'minigame' ? 'mini oyun' : h.source === 'yorum' ? 'google yorumu' : 'admin'} · {fmtDate(h.createdAt)}</span>
                   <div className="flex gap-1">
                     <Button size="sm" variant={h.used ? 'outline' : 'default'} onClick={() => toggleUsed(h)} className={h.used ? 'h-8 border-white/20 px-2 text-xs text-white hover:bg-white/10' : 'h-8 bg-[#c1121f] px-2 text-xs hover:bg-[#a00e19]'}>
                       {h.used ? <Undo2 className="mr-1 h-3 w-3" /> : <CheckCheck className="mr-1 h-3 w-3" />}
@@ -685,7 +685,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                     <TableCell className="font-medium text-white/85">{h.groupName}</TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant="outline" className="border-white/20 text-[10px] text-white/60">
-                        {h.source === 'minigame' ? 'mini oyun' : 'admin'}
+                        {h.source === 'minigame' ? 'mini oyun' : h.source === 'yorum' ? 'google yorumu' : 'admin'}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -962,7 +962,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                         className={`border-[#c1121f]/40 font-mono text-[10px] ${
                           h.used ? 'text-white/40' : 'text-[#ff6b75]'
                         }`}
-                        title={`İpucu hakkı kodu (${h.source === 'minigame' ? 'mini oyun' : 'admin'})${
+                        title={`İpucu hakkı kodu (${h.source === 'minigame' ? 'mini oyun' : h.source === 'yorum' ? 'google yorumu' : 'admin'})${
                           h.used ? ' — kullanıldı' : ''
                         }`}
                       >
@@ -1064,7 +1064,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                               className={`border-[#c1121f]/40 font-mono text-[10px] ${
                                 h.used ? 'text-white/40' : 'text-[#ff6b75]'
                               }`}
-                              title={`İpucu hakkı kodu (${h.source === 'minigame' ? 'mini oyun' : 'admin'})${
+                              title={`İpucu hakkı kodu (${h.source === 'minigame' ? 'mini oyun' : h.source === 'yorum' ? 'google yorumu' : 'admin'})${
                                 h.used ? ' — kullanıldı' : ''
                               }`}
                             >
