@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BUILD_ID: buildId,
   },
   output: "standalone",
+  poweredByHeader: false,
+  compress: true,
   // Tip hataları artık build'i bozar (hatalar gizlenmez) — kod kalitesi için
   typescript: {
     ignoreBuildErrors: false,
@@ -42,6 +44,15 @@ const nextConfig: NextConfig = {
             value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
           },
           { key: "X-DNS-Prefetch-Control", value: "on" },
+        ],
+      },
+      {
+        // Sürüm kontrol dosyası asla önbelleğe alınmamalı; aksi halde eski sekmeler
+        // yeni build-id'yi göremez veya tam tersi olur ve "yeni sürüm" döngüsü oluşur.
+        source: "/build-id.json",
+        headers: [
+          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, max-age=0" },
+          { key: "Pragma", value: "no-cache" },
         ],
       },
     ];

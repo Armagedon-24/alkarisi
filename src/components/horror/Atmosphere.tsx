@@ -172,7 +172,7 @@ export default function Atmosphere({
       }
       if (p < 0) return
       const flick = 0.72 + 0.28 * Math.sin(t * 62)
-      const alpha = (1 - p) * flick
+      const alpha = (1 - p) * flick * (reduced ? 0.6 : 1)
       const path = (pts: { x: number; y: number }[]) => {
         ctx.beginPath()
         ctx.moveTo(pts[0].x, pts[0].y)
@@ -217,9 +217,11 @@ export default function Atmosphere({
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const t = now / 1000
+      const motionScale = reduced ? 0.55 : 1
+      const intervalScale = reduced ? 1.8 : 1
 
       if (ambientRef.current && t > nextBolt) {
-        const base = Math.max(4, intervalRef.current)
+        const base = Math.max(4, intervalRef.current) * intervalScale
         nextBolt = t + base * (0.65 + Math.random() * 0.9)
         triggerBolt()
         bolt = makeBolt() // parlaklık şimşekten geliyormuş gibi — çakma her zaman yıldırımla birlikte
@@ -236,7 +238,7 @@ export default function Atmosphere({
           continue
         }
         if (p < 0) continue
-        const a = Math.min(1, Math.sin(p * Math.PI) * f.strength * powerRef.current)
+        const a = Math.min(1, Math.sin(p * Math.PI) * f.strength * powerRef.current * motionScale)
         const g = ctx.createLinearGradient(0, 0, 0, h)
         g.addColorStop(0, `rgba(210, 220, 255, ${a})`)
         g.addColorStop(0.5, `rgba(180, 190, 230, ${a * 0.5})`)
@@ -285,15 +287,14 @@ export default function Atmosphere({
       raf = requestAnimationFrame(frame)
     }
 
-    if (!reduced) {
-      raf = requestAnimationFrame(frame)
-    }
+    // reduced-motion tercihinde bile efekti tamamen kapatma; daha yumuşak çalıştır.
+    raf = requestAnimationFrame(frame)
 
     const onVis = () => {
       if (document.hidden) {
         running = false
         cancelAnimationFrame(raf)
-      } else if (!reduced) {
+      } else {
         running = true
         last = performance.now()
         raf = requestAnimationFrame(frame)

@@ -57,7 +57,25 @@ export default function VersionCheck() {
       </p>
       <button
         type="button"
-        onClick={() => location.reload()}
+        onClick={async () => {
+          try {
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations()
+              await Promise.all(regs.map((r) => r.unregister()))
+            }
+            if ('caches' in window) {
+              const keys = await caches.keys()
+              await Promise.all(keys.map((k) => caches.delete(k)))
+            }
+          } catch {
+            // önbellek temizliği başarısız olsa da yenilemeyi dene
+          }
+          // Mobilde soft reload eski JS'i bfcache/HTTP cache'den getirebiliyor.
+          // Cache-bust parametresiyle sert gezinme yap.
+          const url = new URL(window.location.href)
+          url.searchParams.set('_v', String(Date.now()))
+          window.location.replace(url.toString())
+        }}
         className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#c1121f] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#a00e19]"
       >
         <RefreshCw className="h-3.5 w-3.5" /> Yenile
