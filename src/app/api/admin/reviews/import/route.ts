@@ -133,7 +133,23 @@ export async function POST(req: NextRequest) {
     })
   } catch (e) {
     console.error('google import error', e)
-    return NextResponse.json({ error: 'İçe aktarma başarısız oldu.' }, { status: 500 })
+    const detail = e instanceof Error ? e.message : String(e)
+    const safeDetail = detail.replace(/key=[^&\s]+/gi, 'key=[gizli]').slice(0, 180)
+    const missingTable = /no such table|relation .* does not exist|D1_ERROR/i.test(detail)
+    const missingBinding = /binding bulunamad|D1 binding/i.test(detail)
+    const baseError = missingBinding
+      ? 'Veritabanı bağlantısı bulunamadı (Cloudflare D1 binding "DB" eksik).'
+      : missingTable
+        ? 'Veritabanı tablosu eksik. D1 şemasını uygulayın (db/d1-schema.sql).'
+        : `İçe aktarma başarısız oldu. (${safeDetail})`
+
+    return NextResponse.json(
+      {
+        error: baseError,
+        detail: safeDetail,
+      },
+      { status: 500 }
+    )
   }
 }
 
